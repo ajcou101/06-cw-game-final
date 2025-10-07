@@ -60,17 +60,42 @@ body {
 #game-container {
     width: 800px;
     height: 600px;
-    background-color: #e6f7ff;
+    background-color: #003366;
     border: 2px solid #333;
     border-radius: 8px;
     position: relative;
     overflow: hidden;
 }
 
+.clouds-img {
+  position: absolute;
+  top: -300px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 419px;
+  object-fit: cover;
+  object-position: center top;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.grass-img {
+  position: absolute;
+  bottom: -150px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 273px;
+  object-fit: cover;
+  object-position: center bottom;
+  z-index: 1;
+  pointer-events: none;
+}
 
 #start-btn {
     padding: 8px 16px;
-    background-color: #4CAF50;
+    background-color: #FFC906;
     color: white;
     border: none;
     border-radius: 4px;
@@ -79,7 +104,7 @@ body {
 }
 
 #start-btn:hover {
-    background-color: #45a049;
+    background-color: #c99f07;
 }
 
 .score {
@@ -92,7 +117,12 @@ body {
     position: absolute;
     width: 60px;  /* increased from 40px */
     height: 60px; /* increased from 40px */
-    background-color: #0099ff;
+    
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    /*background-color: #0099ff;*/
+    
     border-radius: 50%;
     animation: dropFall linear forwards;
     transform-origin: center;
@@ -100,6 +130,7 @@ body {
     padding: 15px;  /* Add padding for larger click area */
     margin: -15px;  /* Offset padding to maintain visual size */
     transition: transform 0.1s ease;  /* Smooth hover effect */
+    z-index: 2;
 }
 
 .water-drop:hover {

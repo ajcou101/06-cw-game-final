@@ -1,6 +1,8 @@
 // Variables to control game state
 let gameRunning = false; // Keeps track of whether game is active or not
 let dropMaker; // Will store our timer that creates drops regularly
+let score = 0; // Track the player's score
+let time = 30; // Track the game duration in seconds
 
 // Wait for button click to start the game
 document.getElementById("start-btn").addEventListener("click", startGame);
@@ -11,14 +13,44 @@ function startGame() {
 
   gameRunning = true;
 
+  // Reset score at the start of the game
+  score = 0;
+  document.getElementById("score").textContent = score;
+
+  // Reset timer at the start of the game
+  time = 30;
+  document.getElementById("time").textContent = time;
+
   // Create new drops every second (1000 milliseconds)
   dropMaker = setInterval(createDrop, 1000);
+
+  // Start the countdown timer.
+  timerInterval = setInterval(() => {
+    time--;
+    document.getElementById("time").textContent = time;
+    if (time <= 0) {
+      endGame();
+    }
+  }, 1000);
 }
 
 function createDrop() {
   // Create a new div element that will be our water drop
   const drop = document.createElement("div");
   drop.className = "water-drop";
+
+  // Randomly pick clean or dirty drop
+  const isDirty = Math.random() < 0.5; // 50% chance
+  if (isDirty) {
+    drop.style.backgroundImage = "url('img/Dirty_drop.png')";
+    drop.dirty = true;
+  } else {
+    drop.style.backgroundImage = "url('img/Clean_drop.png')";
+    drop.dirty = false;
+  }
+
+  // Add click event to the water drop
+  drop.addEventListener("click", clickDrop);
 
   // Make drops different sizes for visual variety
   const initialSize = 60;
@@ -42,4 +74,28 @@ function createDrop() {
   drop.addEventListener("animationend", () => {
     drop.remove(); // Clean up drops that weren't caught
   });
+}
+
+function clickDrop() {
+  // Remove the drop
+  this.remove();
+
+  // Change the score according to drop type
+  if (this.dirty && score > 0) {
+    score --;
+  } else {
+    score++;
+  }
+
+  // Update score display
+  document.getElementById("score").textContent = score;
+}
+
+function endGame() {
+  // Prevent further game actions
+  gameRunning = false;
+
+  // Stop timer and drop creation
+  clearInterval(timerInterval);
+  clearInterval(dropMaker);
 }
