@@ -1,21 +1,35 @@
-/* Charity: water Brand Colors & Fonts
+/* --- Jerrycan (Player) Image --- */
+#jerrycan {
+    position: absolute;
+    width: 80px;
+    height: 110px;
+    left: 360px;
+    top: 480px;
+    z-index: 10;
+    pointer-events: none;
+    user-select: none;
+    transition: left 0.08s linear, top 0.08s linear;
+    display: none;
+}
 
+/* Hide cursor when game is running */
+#game-container.hide-cursor {
+    cursor: none;
+}
+/* --- Charity: water Brand Colors & Fonts ---
 Primary Colors:
-- Yellow:     #FFC907
-- Blue:       #2E9DF7
-
+    - Yellow: #FFC907
+    - Blue: #2E9DF7
 Secondary Colors:
-- Light Blue: #8BD1CB
-- Green:      #4FCB53
-- Orange:     #FF902A
-- Red:        #F5402C
-- Dark Green: #159A48
-- Pink:       #F16061
-
+    - Light Blue: #8BD1CB
+    - Green: #4FCB53
+    - Orange: #FF902A
+    - Red: #F5402C
+    - Dark Green: #159A48
+    - Pink: #F16061
 Fonts:
-- Proxima Nova
-- Avenir
-
+    - Proxima Nova
+    - Avenir
 */
 
 * {
@@ -42,7 +56,7 @@ body {
 
 .score-panel {
     display: flex;
-    justify-content: space-between;  /* Space between score and button */
+    justify-content: space-between;
     align-items: center;
     width: 800px;
     padding: 10px;
@@ -57,6 +71,7 @@ body {
     font-weight: bold;
 }
 
+/* --- Main Game Area --- */
 #game-container {
     width: 800px;
     height: 600px;
@@ -67,30 +82,31 @@ body {
     overflow: hidden;
 }
 
+/* --- Decorative Images --- */
 .clouds-img {
-  position: absolute;
-  top: -300px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 800px;
-  height: 419px;
-  object-fit: cover;
-  object-position: center top;
-  z-index: 3;
-  pointer-events: none;
+    position: absolute;
+    top: -300px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 419px;
+    object-fit: cover;
+    object-position: center top;
+    z-index: 3;
+    pointer-events: none;
 }
 
 .grass-img {
-  position: absolute;
-  bottom: -150px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 800px;
-  height: 273px;
-  object-fit: cover;
-  object-position: center bottom;
-  z-index: 1;
-  pointer-events: none;
+    position: absolute;
+    bottom: -150px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 273px;
+    object-fit: cover;
+    object-position: center bottom;
+    z-index: 1;
+    pointer-events: none;
 }
 
 #start-btn {
@@ -108,46 +124,51 @@ body {
 }
 
 .score {
-    flex: 0 1 auto;  /* Don't grow, can shrink, auto basis */
+    flex: 0 1 auto;
     font-size: 24px;
     font-weight: bold;
 }
 
+
+
+/* --- Water Drop Styles --- */
 .water-drop {
     position: absolute;
-    width: 60px;  /* increased from 40px */
-    height: 60px; /* increased from 40px */
-    
+    width: 60px;
+    height: 60px;
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
-    /*background-color: #0099ff;*/
-    
     border-radius: 50%;
     animation: dropFall linear forwards;
     transform-origin: center;
     cursor: pointer;
-    padding: 15px;  /* Add padding for larger click area */
-    margin: -15px;  /* Offset padding to maintain visual size */
-    transition: transform 0.1s ease;  /* Smooth hover effect */
+    padding: 15px;
+    margin: -15px;
+    transition: transform 0.1s ease;
     z-index: 2;
 }
 
 .water-drop:hover {
-    transform: scale(1.1);  /* Slight grow effect on hover */
+    transform: scale(1.1);
 }
 
+
+
+/* --- Bad Drop (not used, but for future) --- */
 .bad-drop {
     background-color: #ff4444;
 }
+
 
 .game-title {
     color: #131313;
     font-size: 48px;
     margin-top: 0;
-    margin-bottom: 5px;  /* reduced from 20px */
+    margin-bottom: 5px;
     text-align: center;
 }
+
 
 .game-tagline {
     color: #666;
@@ -156,6 +177,9 @@ body {
     text-align: center;
 }
 
+
+
+/* --- End-of-Game Message Overlay --- */
 #end-message {
     display: none;
     position: absolute;
@@ -173,6 +197,7 @@ body {
     color: #2E9DF7;
 }
 
+
 @keyframes dropFall {
     from {
         transform: translateY(-20px);
@@ -182,11 +207,11 @@ body {
     }
 }
 
+
 @media (max-width: 850px) {
     .game-wrapper, .score-panel, #game-container {
         width: 95vw;
     }
-    
     #game-container {
         height: 70vh;
     }
