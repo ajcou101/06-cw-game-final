@@ -83,7 +83,7 @@ function clickDrop() {
   // Change the score according to drop type
   if (this.dirty && score > 0) {
     score --;
-  } else {
+  } else if (score != 0 || !this.dirty){
     score++;
   }
 
