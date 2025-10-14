@@ -1,29 +1,25 @@
-
 // Game State Variables
 let gameRunning = false; // Check if game is running
-let dropMaker;           // Interval for creating drops
-let timerInterval;       // Interval for countdown timer
-let score = 0;           // Player's score
-let time = 30;           // Time left in seconds
-
+let dropMaker; // Interval for creating drops
+let timerInterval; // Interval for countdown timer
+let score = 0; // Player's score
+let time = 30; // Time left in seconds
 
 // End Game Messages
 const winMessages = [
-  "Amazing! You're a Hydro Hero! 💧🏆",
-  "You saved the day! Water for all!",
+  "Awesome Job!",
+  "You Won!",
   "Incredible! You caught enough clean drops!",
   "Victory! The world is hydrated!",
-  "Champion! You made a splash!"
+  "Champion! You made a splash!",
 ];
 const loseMessages = [
   "Try again! The world needs more water!",
   "Keep going! You can do it!",
   "Don't give up! Catch more drops next time!",
   "Almost there! Give it another shot!",
-  "So close! Try again to become a Hydro Hero!"
+  "So close! Try again.",
 ];
-
-
 
 // Jerrycan (Player) State
 const jerrycan = document.getElementById("jerrycan"); // Player's jerrycan image
@@ -32,14 +28,15 @@ let jerrycanX = 360; // Current x position
 let jerrycanY = 480; // Current y position
 let activeDrops = []; // Array of active water drops
 
+// Drop queue to guarantee at least 20 clean drops
+let dropQueue = [];
 
 // Helper to get the end message element
 function getEndMessageElement() {
   return document.getElementById("end-message");
 }
 
-
-// Game Start Handler 
+// Game Start Handler
 document.getElementById("start-btn").addEventListener("click", startGame);
 
 function startGame() {
@@ -51,6 +48,19 @@ function startGame() {
   document.getElementById("score").textContent = score;
   time = 30;
   document.getElementById("time").textContent = time;
+
+  // Build drop queue: exactly 30 drops (at least 25 clean, rest dirty)
+  const minClean = 25;
+  const totalDrops = 30;
+  const dirtyCount = totalDrops - minClean;
+  dropQueue = Array(minClean)
+    .fill(false) // false = clean
+    .concat(Array(dirtyCount).fill(true)); // true = dirty
+  // Shuffle the dropQueue
+  for (let i = dropQueue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [dropQueue[i], dropQueue[j]] = [dropQueue[j], dropQueue[i]];
+  }
 
   // Center and show jerrycan
   jerrycanX = (gameContainer.offsetWidth - jerrycan.offsetWidth) / 2;
@@ -77,14 +87,15 @@ function startGame() {
   requestAnimationFrame(checkCollisions);
 }
 
-
 // Create a new falling water drop
 function createDrop() {
+  if (dropQueue.length === 0) return; // No more drops to create
+
   const drop = document.createElement("div");
   drop.className = "water-drop";
 
-  // Randomly pick clean or dirty drop
-  const isDirty = Math.random() < 0.5;
+  // Use the next value from the queue
+  const isDirty = dropQueue.shift();
   drop.style.backgroundImage = isDirty
     ? "url('img/Dirty_drop.png')"
     : "url('img/Clean_drop.png')";
@@ -118,20 +129,24 @@ function createDrop() {
   activeDrops.push(drop);
 }
 
-
 // Move the jerrycan to follow the mouse, clamped to the game area
 function moveJerrycan(e) {
   const rect = gameContainer.getBoundingClientRect();
   let x = e.clientX - rect.left;
   let y = e.clientY - rect.top;
-  x = Math.max(0, Math.min(x, gameContainer.offsetWidth - jerrycan.offsetWidth));
-  y = Math.max(0, Math.min(y, gameContainer.offsetHeight - jerrycan.offsetHeight));
+  x = Math.max(
+    0,
+    Math.min(x, gameContainer.offsetWidth - jerrycan.offsetWidth)
+  );
+  y = Math.max(
+    0,
+    Math.min(y, gameContainer.offsetHeight - jerrycan.offsetHeight)
+  );
   jerrycanX = x;
   jerrycanY = y;
   jerrycan.style.left = jerrycanX + "px";
   jerrycan.style.top = jerrycanY + "px";
 }
-
 
 // Check for collisions between jerrycan and drops
 function checkCollisions() {
@@ -152,10 +167,9 @@ function checkCollisions() {
     }
   }
   // Remove inactive drops
-  activeDrops = activeDrops.filter(d => d._active);
+  activeDrops = activeDrops.filter((d) => d._active);
   requestAnimationFrame(checkCollisions);
 }
-
 
 // Axis-aligned bounding box collision detection
 function isColliding(a, b) {
@@ -169,13 +183,12 @@ function isColliding(a, b) {
   );
 }
 
-
 // End the game, show message, and clean up
 function endGame() {
   gameRunning = false;
   clearInterval(timerInterval);
   clearInterval(dropMaker);
-  document.querySelectorAll('.water-drop').forEach(drop => drop.remove());
+  document.querySelectorAll(".water-drop").forEach((drop) => drop.remove());
   activeDrops = [];
   jerrycan.style.display = "none";
   gameContainer.classList.remove("hide-cursor");
@@ -193,7 +206,7 @@ function endGame() {
   msgElem.style.display = "block";
 
   // Reset game on next start
-  document.getElementById("start-btn").onclick = function() {
+  document.getElementById("start-btn").onclick = function () {
     msgElem.style.display = "none";
     document.getElementById("start-btn").onclick = null;
     startGame();
