@@ -8,14 +8,34 @@
   </head>
   <body>
     <div class="game-wrapper">
-      <h1 class="game-title">Hydro Hero</h1>
-      <p class="game-tagline">Catch the good drops, avoid the bad ones!</p>
       <div class="score-panel">
         <div class="score">Score: <span id="score">0</span></div>
+        <div class="difficulty-toggle" aria-label="Difficulty">
+          <button class="diff-btn" data-diff="Easy">Easy</button>
+          <button class="diff-btn selected" data-diff="Medium">Medium</button>
+          <button class="diff-btn" data-diff="Hard">Hard</button>
+        </div>
         <div class="timer">Time: <span id="time">30</span>s</div>
-        <button id="start-btn">Start Game</button>
       </div>
       <div id="game-container">
+        <!-- Start popup shown on first load and after game end (now inside game container)
+             so the overlay/backdrop only covers the game area. -->
+        <div id="start-popup" class="popup-overlay">
+          <div class="popup">
+            <h1 class="game-title">
+              <img
+                src="img/Hydro_Hero_logo.png"
+                alt="Hydro Hero"
+                class="popup-logo"
+              />
+            </h1>
+            <p class="game-tagline">
+              Catch the good drops, avoid the bad ones!
+            </p>
+            <div id="popup-message" class="popup-message"></div>
+            <button id="start-btn">Start Game</button>
+          </div>
+        </div>
         <img src="img/Grass.png" alt="Grass" class="grass-img" />
         <img src="img/Clouds.png" alt="Clouds" class="clouds-img" />
         <img
@@ -24,7 +44,7 @@
           id="jerrycan"
           draggable="false"
         />
-        <div id="end-message"></div>
+        <!-- Removed unused end-message element -->
       </div>
     </div>
     <footer class="cw-footer">
@@ -34,6 +54,22 @@
           alt="charity: water logo"
           class="cw-footer-logo"
         />
+        <nav class="footer-links" aria-label="Footer links">
+          <a
+            href="https://www.charitywater.org/about"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-link about-link"
+            >About us</a
+          >
+          <a
+            href="https://www.charitywater.org/donate"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-link donate-link"
+            >Donate now</a
+          >
+        </nav>
       </div>
     </footer>
     <script src="script.js"></script>

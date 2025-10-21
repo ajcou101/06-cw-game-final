@@ -1,18 +1,9 @@
-/* --- Charity: water Brand Colors & Fonts ---
-Primary Colors:
-    - Yellow: #FFC907
-    - Blue: #2E9DF7
-Secondary Colors:
-    - Light Blue: #8BD1CB
-    - Green: #4FCB53
-    - Orange: #FF902A
-    - Red: #F5402C
-    - Dark Green: #159A48
-    - Pink: #F16061
-Fonts:
-    - Proxima Nova
-    - Avenir
-*/
+/* Theme: charity: water inspired colors + Proxima Nova/Avenir fonts */
+
+:root {
+  --ui-font: "Proxima Nova", "Avenir", "ProximaNova", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
 
 /* --- Jerrycan (Player) Image --- */
 #jerrycan {
@@ -45,7 +36,9 @@ body {
   align-items: center;
   min-height: 100vh;
   background-color: #f0f0f0;
-  font-family: Arial, sans-serif;
+  /* prefer Proxima Nova, fall back to system fonts */
+  /* brand preference: Proxima Nova, then Avenir */
+  font-family: var(--ui-font);
 }
 
 .game-wrapper {
@@ -66,6 +59,36 @@ body {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.difficulty-toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.difficulty-toggle .diff-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  color: #333;
+}
+
+.difficulty-toggle .diff-btn.selected {
+  background: #2e9df7;
+  color: #fff;
+  border-color: #2e9df7;
+}
+
+/* Disabled appearance for difficulty buttons when game is running */
+.difficulty-toggle .diff-btn.disabled,
+.difficulty-toggle .diff-btn[disabled] {
+  opacity: 0.55;
+  pointer-events: none;
+  filter: grayscale(0.1);
+}
+
 .timer {
   flex: 0 1 auto;
   font-size: 24px;
@@ -81,8 +104,95 @@ body {
   border-radius: 8px;
   position: relative;
   overflow: hidden;
-  margin-bottom: 50px;
+  /* increase bottom margin so fixed footer doesn't overlap game area */
+  margin-bottom: 120px;
 }
+
+/* --- Popup (start / end game) --- */
+.popup-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* remove dimming background so only popup box appears */
+  background: transparent;
+  z-index: 2000;
+}
+
+.popup {
+  background: #fff;
+  /* make popup square and a bit smaller */
+  aspect-ratio: 1 / 1;
+  width: 360px;
+  max-width: 85vw;
+  min-width: 280px;
+  padding: 20px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* End popup should not be square — keep width but make it shorter */
+.popup.end-state {
+  aspect-ratio: auto; /* remove square constraint */
+  height: 240px;
+  max-height: 85vh;
+  padding: 16px 20px;
+}
+
+.popup .game-title {
+  margin: 0 0 8px 0;
+  color: #131313;
+  font-size: 36px;
+}
+
+/* Popup logo image (replaces text heading) */
+.popup .popup-logo {
+  display: block;
+  /* make the logo smaller to fit the square popup */
+  width: 150px;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto 15px auto;
+}
+
+@media (max-width: 480px) {
+  /* slightly smaller logo on narrow screens */
+  .popup .popup-logo {
+    width: 160px;
+  }
+}
+
+.popup .game-tagline {
+  margin: 0 0 18px 0;
+  color: #666;
+  font-size: 16px;
+}
+
+.popup-message {
+  margin-bottom: 18px;
+  font-size: 20px;
+  color: #2e9df7;
+}
+
+/* End-game popup message styling (larger and bold) */
+.popup .popup-message.end-popup {
+  font-size: 28px;
+  /* match page font stack and score weight */
+  font-family: var(--ui-font);
+  font-weight: bold; /* same as .score */
+  color: #2e9df7;
+  margin-bottom: 22px;
+  /* keep a minimum height for end-message so layout doesn't jump */
+  min-height: 28px;
+}
+
+/* start/play button (used in popup and elsewhere) */
 
 /* --- Decorative Images --- */
 .clouds-img {
@@ -112,11 +222,11 @@ body {
 }
 
 #start-btn {
-  padding: 8px 16px;
+  padding: 10px 18px;
   background-color: #ffc906;
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 16px;
 }
@@ -193,33 +303,69 @@ body {
 
 /* --- Footer Styles --- */
 .cw-footer {
-  width: 800px;
+  width: 100vw;
+  left: 0;
   background: #222;
   color: #fff;
-  padding: 24px 0;
+  /* slightly taller footer */
+  padding: 30px 0;
+  /* ensure a minimum visible height for small screens */
+  min-height: 84px;
   display: flex;
   justify-content: center;
   align-items: center;
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
   bottom: 0;
-  z-index: 100;
-  margin: 0 auto;
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  /* ensure footer sits above popups and all other UI */
+  z-index: 100000;
+  margin: 0;
 }
 
 .footer-content {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 32px;
+  width: 100%;
+  max-width: 1100px; /* keep content centered and bounded on large screens */
+  padding: 0 16px;
+  box-sizing: border-box;
+  justify-content: center;
 }
 
 .cw-footer-logo {
   height: 40px;
   width: auto;
   display: block;
+  max-width: 100%;
+}
+
+.footer-links {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-left: 8px; /* extra separation from the logo */
+}
+
+.footer-link {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+.footer-link:hover {
+  text-decoration: underline;
+}
+
+.footer-link.donate-link {
+  background: #ffc906;
+  color: #111;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.footer-link.donate-link:hover {
+  background: #e0ad06;
 }
 
 @keyframes dropFall {
@@ -239,7 +385,8 @@ body {
   }
   #game-container {
     height: (70vh - 50px);
-    margin-bottom: 50px;
+    /* match desktop spacing so footer doesn't overlap */
+    margin-bottom: 110px;
   }
   .cw-footer {
     width: 100vw;

@@ -4,6 +4,7 @@ let dropMaker; // Interval for creating drops
 let timerInterval; // Interval for countdown timer
 let score = 0; // Player's score
 let time = 30; // Time left in seconds
+let currentWinTarget = null; // guaranteed target for current game
 
 // End Game Messages
 const winMessages = [
@@ -31,36 +32,200 @@ let activeDrops = []; // Array of active water drops
 // Drop queue to guarantee at least 20 clean drops
 let dropQueue = [];
 
-// Helper to get the end message element
-function getEndMessageElement() {
-  return document.getElementById("end-message");
-}
+// Difficulty settings
+const difficulties = {
+  Easy: {
+    time: 45,
+    spawnInterval: 1200,
+    // more clean drops available on Easy to make reaching the 20 target easier
+    minClean: 26,
+    // keep the global win target at 20 as requested
+    winScore: 20,
+    fallDuration: 5000,
+  },
+  Normal: {
+    time: 30,
+    spawnInterval: 1000,
+    minClean: 25,
+    winScore: 20,
+    fallDuration: 4000,
+  },
+  Medium: {
+    time: 30,
+    spawnInterval: 1000,
+    minClean: 25,
+    winScore: 20,
+    fallDuration: 4000,
+  }, // alias for Normal
+  Hard: {
+    time: 20,
+    spawnInterval: 700,
+    // still at-or-above the 20 target but slightly fewer clean drops so catching 20 is harder
+    minClean: 24,
+    // keep the global win target at 20
+    winScore: 20,
+    fallDuration: 3000,
+  },
+};
+let selectedDifficulty = "Normal";
+
+/*
+  script.js
+  -------
+  Main game logic for Hydro Hero. Responsibilities:
+  - Manage game state (score, timers)
+  - Spawn drops and handle collisions
+  - Show initial and end popups
+
+  The code favors readability and small, well-documented functions.
+*/
+
+// NOTE: `#end-message` element was removed from the HTML; popup displays end messages now.
 
 // Game Start Handler
-document.getElementById("start-btn").addEventListener("click", startGame);
+// Popup elements
+const startPopup = document.getElementById("start-popup");
+const popupMessage = document.getElementById("popup-message");
+const startBtn = document.getElementById("start-btn");
+const diffButtons = document.querySelectorAll(".diff-btn");
 
+// Difficulty button wiring
+diffButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    diffButtons.forEach((b) => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedDifficulty = btn.dataset.diff;
+    // Update displayed time immediately so user sees the setting
+    const cfg = difficulties[selectedDifficulty];
+    if (cfg) document.getElementById("time").textContent = cfg.time;
+  });
+});
+
+// Wire start button in popup
+startBtn.addEventListener("click", () => {
+  // hide popup and start game
+  if (startPopup) startPopup.style.display = "none";
+  // clear any end-game message when starting a new game
+  if (popupMessage) {
+    popupMessage.textContent = "";
+    popupMessage.classList.remove("end-popup");
+  }
+  // restore title and tagline for the next initial popup
+  const titleEl = document.querySelector(".game-title");
+  const taglineEl = document.querySelector(".game-tagline");
+  if (titleEl) titleEl.style.display = "";
+  if (taglineEl) taglineEl.style.display = "";
+  startGame();
+});
+
+// Show popup on first load
+window.addEventListener("load", () => {
+  // Show the initial popup (logo + subtitle + Start button)
+  showInitialPopup();
+});
+
+// Show initial popup: logo + subtitle + Start button
+function showInitialPopup() {
+  if (!startPopup) return;
+  const titleEl = document.querySelector(".game-title");
+  const taglineEl = document.querySelector(".game-tagline");
+  // Ensure logo/title and tagline are visible
+  if (titleEl) titleEl.style.display = "";
+  if (taglineEl) taglineEl.style.display = "";
+  if (popupMessage) {
+    popupMessage.textContent = "";
+    popupMessage.classList.remove("end-popup");
+  }
+  // ensure popup box is not styled as end-state
+  if (startPopup) {
+    const popupBox = startPopup.querySelector(".popup");
+    if (popupBox) popupBox.classList.remove("end-state");
+  }
+  // set button text
+  if (startBtn) startBtn.textContent = "Start Game";
+  // display popup
+  startPopup.style.display = "flex";
+  // display the current difficulty's time in the timer so user sees it
+  const cfg = difficulties[selectedDifficulty] || difficulties.Normal;
+  document.getElementById("time").textContent = cfg.time;
+}
+
+// Show end popup: hides logo and subtitle, shows result message and play-again button
+function showEndPopup(message) {
+  if (!startPopup) return;
+  const titleEl = document.querySelector(".game-title");
+  const taglineEl = document.querySelector(".game-tagline");
+  // hide logo/title and tagline for end-of-game popup
+  if (titleEl) titleEl.style.display = "none";
+  if (taglineEl) taglineEl.style.display = "none";
+  // set the end message
+  if (popupMessage) {
+    popupMessage.textContent = message;
+    popupMessage.classList.add("end-popup");
+  }
+  // mark popup box as end-state so CSS can make it shorter
+  if (startPopup) {
+    const popupBox = startPopup.querySelector(".popup");
+    if (popupBox) popupBox.classList.add("end-state");
+  }
+  // change button text to indicate restart
+  if (startBtn) startBtn.textContent = "Play Again";
+  // show popup
+  startPopup.style.display = "flex";
+}
+
+/**
+ * Start a new game.
+ * Initializes score, timer, drop queue and input handlers.
+ */
 function startGame() {
   if (gameRunning) return;
   gameRunning = true;
 
+  // Disable difficulty buttons while game is running
+  diffButtons.forEach((b) => {
+    b.classList.add("disabled");
+    b.setAttribute("disabled", "true");
+  });
+
   // Reset score and timer display
   score = 0;
   document.getElementById("score").textContent = score;
-  time = 30;
+  // Apply difficulty settings
+  const cfg = difficulties[selectedDifficulty] || difficulties.Normal;
+  // store current config for createDrop to use (fallDuration, spawnInterval, etc.)
+  window.currentCfg = cfg;
+  time = cfg.time;
   document.getElementById("time").textContent = time;
 
-  // Build drop queue: exactly 30 drops (at least 25 clean, rest dirty)
-  const minClean = 25;
+  // Build drop queue: totalDrops depend on difficulty (use 30 as base)
+  const minClean = cfg.minClean;
   const totalDrops = 30;
-  const dirtyCount = totalDrops - minClean;
-  dropQueue = Array(minClean)
-    .fill(false) // false = clean
-    .concat(Array(dirtyCount).fill(true)); // true = dirty
-  // Shuffle the dropQueue
-  for (let i = dropQueue.length - 1; i > 0; i--) {
+  const dirtyCount = Math.max(0, totalDrops - minClean);
+  // number of drops that will actually spawn (bounded by time and totalDrops)
+  // NOTE: cfg.time is in seconds, cfg.spawnInterval is in milliseconds — convert time to ms
+  const estimatedSpawns = Math.min(
+    totalDrops,
+    Math.max(1, Math.floor((cfg.time * 1000) / cfg.spawnInterval))
+  );
+  // ensure the currentWinTarget is achievable: no larger than minClean and estimated spawns
+  currentWinTarget = Math.min(cfg.winScore, minClean, estimatedSpawns);
+
+  // Build dropQueue but guarantee that the first `currentWinTarget` drops are clean
+  const guaranteedPrefix = Array(currentWinTarget).fill(false); // guaranteed clean drops
+  const remainingClean = Math.max(0, minClean - currentWinTarget);
+  const remainingSlots = totalDrops - currentWinTarget;
+  // tail contains the remaining cleans and all dirty drops; we'll shuffle the tail only
+  let tail = Array(remainingClean)
+    .fill(false)
+    .concat(Array(dirtyCount).fill(true));
+  // shuffle tail
+  for (let i = tail.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [dropQueue[i], dropQueue[j]] = [dropQueue[j], dropQueue[i]];
+    [tail[i], tail[j]] = [tail[j], tail[i]];
   }
+  // final queue: guaranteed prefix followed by shuffled tail (trim to totalDrops length)
+  dropQueue = guaranteedPrefix.concat(tail).slice(0, totalDrops);
 
   // Center and show jerrycan
   jerrycanX = (gameContainer.offsetWidth - jerrycan.offsetWidth) / 2;
@@ -73,8 +238,8 @@ function startGame() {
   gameContainer.classList.add("hide-cursor");
   gameContainer.addEventListener("mousemove", moveJerrycan);
 
-  // Start drop creation and timer
-  dropMaker = setInterval(createDrop, 1000);
+  // Start drop creation and timer (spawn interval depends on difficulty)
+  dropMaker = setInterval(createDrop, cfg.spawnInterval);
   timerInterval = setInterval(() => {
     time--;
     document.getElementById("time").textContent = time;
@@ -88,6 +253,11 @@ function startGame() {
 }
 
 // Create a new falling water drop
+/**
+ * Creates a new falling water drop and adds it to the game.
+ * Drops can be either clean or dirty based on the drop queue.
+ * The drop falls for a duration of 4 seconds.
+ */
 function createDrop() {
   if (dropQueue.length === 0) return; // No more drops to create
 
@@ -112,8 +282,9 @@ function createDrop() {
   const xPosition = Math.random() * (gameWidth - 60);
   drop.style.left = xPosition + "px";
 
-  // Make drops fall for 4 seconds
-  drop.style.animationDuration = "4s";
+  // Make drops fall for configured duration (cfg.fallDuration in ms)
+  const fallMs = (window.currentCfg && window.currentCfg.fallDuration) || 4000;
+  drop.style.animationDuration = `${fallMs}ms`;
 
   // Add the new drop to the game screen
   gameContainer.appendChild(drop);
@@ -149,6 +320,11 @@ function moveJerrycan(e) {
 }
 
 // Check for collisions between jerrycan and drops
+/**
+ * Check collisions between the jerrycan and active drops.
+ * Updates score and removes collected drops.
+ * Runs on each animation frame while the game is running.
+ */
 function checkCollisions() {
   if (!gameRunning) return;
   for (let i = 0; i < activeDrops.length; i++) {
@@ -184,6 +360,9 @@ function isColliding(a, b) {
 }
 
 // End the game, show message, and clean up
+/**
+ * Ends the current game, displays the result message, and cleans up the game state.
+ */
 function endGame() {
   gameRunning = false;
   clearInterval(timerInterval);
@@ -196,19 +375,19 @@ function endGame() {
 
   // Show win/lose message
   let message;
-  if (score >= 20) {
+  const cfg = difficulties[selectedDifficulty] || difficulties.Normal;
+  // Use currentWinTarget if set (guaranteed achievable target)
+  const target = currentWinTarget != null ? currentWinTarget : cfg.winScore;
+  if (score >= target) {
     message = winMessages[Math.floor(Math.random() * winMessages.length)];
   } else {
     message = loseMessages[Math.floor(Math.random() * loseMessages.length)];
   }
-  const msgElem = getEndMessageElement();
-  msgElem.textContent = message;
-  msgElem.style.display = "block";
-
-  // Reset game on next start
-  document.getElementById("start-btn").onclick = function () {
-    msgElem.style.display = "none";
-    document.getElementById("start-btn").onclick = null;
-    startGame();
-  };
+  // Use end popup to show result and allow restart
+  showEndPopup(message);
+  // Re-enable difficulty buttons after game ends
+  diffButtons.forEach((b) => {
+    b.classList.remove("disabled");
+    b.removeAttribute("disabled");
+  });
 }
